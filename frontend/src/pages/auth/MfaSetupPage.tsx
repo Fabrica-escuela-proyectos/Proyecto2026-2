@@ -1,6 +1,6 @@
 import QRCode from 'qrcode'
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { clearToken, readToken } from '../../api/client'
 import { authApi } from '../../api/endpoints'
@@ -14,9 +14,12 @@ export function MfaSetupPage() {
   const [error, setError] = useState<unknown>(null)
   const [submitting, setSubmitting] = useState(false)
   const hasToken = Boolean(readToken())
+  const requested = useRef(false)
 
+  // la clave se pide una sola vez: un segundo POST /mfa/setup choca con el primero (StrictMode monta dos veces)
   useEffect(() => {
-    if (!hasToken) return
+    if (!hasToken || requested.current) return
+    requested.current = true
     authApi
       .mfaSetup()
       .then(async (response) => {

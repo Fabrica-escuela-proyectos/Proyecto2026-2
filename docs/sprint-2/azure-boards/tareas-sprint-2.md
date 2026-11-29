@@ -10,7 +10,8 @@
 |---|---:|---:|
 | Azure · tareas de las HU del sprint | 20 | 270 |
 | Azure · tareas técnicas (3 historias técnicas) | 8 | 78 |
-| **Total que se sube a Azure** | **28** | **348** |
+| Azure · componentes nuevos (`chg`) | 1 | 0 |
+| **Total que se sube a Azure** | **29** | **348** |
 | Checklist interno (NO se sube; 22 de sus 65 ítems quedan agrupados en las tareas técnicas) | 65 | 220 |
 | **Trabajo nominal total** (HU + checklist interno; base de la capacidad del plan) | | **490** |
 | &nbsp;&nbsp;↳ ya hecho del checklist (20 ítems, 7 parciales sin contar) | | 74 |
@@ -21,6 +22,7 @@
 | Lote | Archivo | Estado | Historias | Tareas | Horas |
 |---|---|---|---:|---:|---:|
 | L01 | `lotes/azure-import_L01_tareas-por-componente.csv` | subido | 18 | 28 | 348 |
+| L02 | `lotes/azure-import_L02_frontend-web.csv` | pendiente | 1 | 1 | 24 |
 
 ## Esfuerzo nominal por responsable (HU + checklist interno)
 

@@ -487,7 +487,11 @@ def chg(codigo, titulo, activity, horas, padre, desc="", estado="New", lote="L02
                         estado=estado, lote=lote, padre=padre, owner=owner))
 
 
-# (Vacío: el backlog base ya cubre todo lo planificado.)
+chg("CHG-001", "Frontend web (React + Vite + TypeScript) integrado con la API", "Development", 24, "TECH-03",
+    desc="Aplicación web por rol sobre los endpoints existentes: registro y login (MFA del administrador), "
+         "catálogo, disponibilidad y reservas del cliente; servicios, recursos, horarios, cierres, agenda y "
+         "reportes del proveedor; resumen y roles del administrador. Ids app-* para las pruebas web (e2e-web).",
+    estado="Closed", lote="L02")
 
 # IDs de Azure de las historias técnicas ya creadas por un import (anotar después de importar L01;
 # los lotes siguientes cuelgan de ese ID en vez de crear otra historia).
@@ -498,4 +502,4 @@ TECH_IDS = {"TECH-01": 114, "TECH-02": 117, "TECH-03": 120}
 # NOTA 2026-10-07: la primera versión (L01-L07, 173 tareas) se DESCARTÓ por demasiado detallada; nunca se
 # marcó como subida. L01 es ahora la línea base simplificada.
 ESTADO_LOTES = {"L01": "subido"}
-NOMBRE_LOTES = {"L01": "tareas-por-componente"}
+NOMBRE_LOTES = {"L01": "tareas-por-componente", "L02": "frontend-web"}

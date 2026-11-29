@@ -55,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     loadSession(token)
       .then(setSession)
-      .catch(dropSession)
+      .catch((error) => {
+        // un administrador a medio enrolar conserva su token para terminar en /mfa-setup
+        if (!(error instanceof ApiError && error.code === 'MFA_ENROLLMENT_REQUIRED')) dropSession()
+      })
       .finally(() => setReady(true))
   }, [dropSession])
 
