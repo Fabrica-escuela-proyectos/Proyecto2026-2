@@ -12,7 +12,7 @@ Plataforma full stack para que proveedores (clínicas, consultorios, salones, ce
 - Frontend: React 19, Vite 6 y TypeScript, consumiendo la API REST
 - PostgreSQL 16 con Flyway (migraciones) y JPA/Hibernate
 - Seguridad: JWT con tabla de sesiones, BCrypt, roles y MFA (TOTP) obligatorio para administradores
-- Pruebas: JUnit, Mockito y Testcontainers en el backend; E2E web con Serenity BDD 4.1.10, Cucumber, Selenium y Screenplay; cobertura con JaCoCo y análisis en SonarCloud
+- Pruebas: JUnit, Mockito y Testcontainers en el backend; E2E por historia de usuario (Cucumber + Serenity Screenplay contra la API, en `reservas-backend`) y E2E web (Serenity 4.1.10, Selenium y Screenplay, en `e2e-web`); cobertura con JaCoCo y análisis en SonarCloud
 - CI/CD con GitHub Actions y despliegue con Docker en Render
 
 ## Estructura
@@ -33,7 +33,8 @@ Requisitos: JDK 17 (con JDK 24 Lombok falla sin avisar), Node 22, Docker y Chrom
 cd reservas-backend
 docker compose up -d      # PostgreSQL de desarrollo
 ./mvnw spring-boot:run    # API en http://localhost:8080
-./mvnw clean test         # pruebas unitarias y de integración (necesitan Docker)
+./mvnw clean test         # unitarias, de integración y E2E por HU (necesitan Docker)
+./mvnw test -Dtest=RunCucumberTest   # solo las E2E por historia de usuario
 ```
 
 ```bash
@@ -52,7 +53,7 @@ Para las pruebas web, el backend debe arrancar con `RATE_LIMIT_REGISTRATION_MAX_
 
 ## Pipeline
 
-En cada push a `main` se ejecutan: pruebas → análisis de SonarCloud → build del JAR → despliegue en Render. En paralelo, el job "E2E web tests" levanta PostgreSQL, el backend y el frontend y corre las pruebas web en Chrome headless; su reporte de Serenity queda como artefacto. Los pull requests ejecutan las mismas validaciones sin desplegar. Detalle en la [guía de despliegue](docs/guia-despliegue-render.md).
+En cada push a `main` se ejecutan: pruebas → análisis de SonarCloud → build del JAR → despliegue en Render. En paralelo corren dos jobs E2E que no bloquean el despliegue: "E2E tests" (por historia de usuario, contra la API) y "E2E web tests" (levanta PostgreSQL, el backend y el frontend y prueba en Chrome headless); cada uno deja su reporte de Serenity como artefacto. Los pull requests ejecutan las mismas validaciones sin desplegar. Detalle en la [guía de despliegue](docs/guia-despliegue-render.md).
 
 ## Documentación clave
 

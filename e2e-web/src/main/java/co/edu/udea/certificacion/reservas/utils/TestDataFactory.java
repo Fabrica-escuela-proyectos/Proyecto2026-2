@@ -25,7 +25,14 @@ public final class TestDataFactory {
 
     public static User aNewProvider() {
         return new User("Laura Proveedora", uniqueEmail("proveedor"), uniqueCellphone(), strongPassword(),
-                "Clinica E2E " + stamp());
+                "Clinica E2E " + newestFirst());
+    }
+
+    // el catalogo ordena por nombre: un numero que decrece con el tiempo pone los negocios nuevos al principio,
+    // asi la busqueda no se alarga con cada corrida sobre una base que no se limpia
+    private static String newestFirst() {
+        long remaining = 9_999_999_999L - System.currentTimeMillis() / 1000;
+        return String.format("%010d-%03d", remaining, Math.floorMod(SEQUENCE.incrementAndGet(), 1000));
     }
 
     // el backend nunca envia correos a dominios .test, asi que las pruebas no generan correo real
