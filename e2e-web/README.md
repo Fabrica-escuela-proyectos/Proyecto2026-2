@@ -1,6 +1,6 @@
 # Pruebas E2E web — Serenity BDD + Cucumber + Screenplay
 
-Pruebas de punta a punta por la interfaz web, en Chrome, siguiendo `CONTEXTO_E2E_SCREENPLAY.md` (el taller de Buggy Cars de Calidad de Software). Complementan a la suite E2E **por historia de usuario** de `reservas-backend/src/test/java/.../e2e` (Cucumber + Serenity Screenplay contra la API, una feature por HU con sus criterios de aceptación): aquella verifica cada criterio de cada HU y esta, los flujos completos por la pantalla.
+Pruebas de punta a punta por la interfaz web, en Chrome, siguiendo `CONTEXTO_E2E_SCREENPLAY.md` (el taller de Buggy Cars de Calidad de Software). Son las únicas E2E del proyecto: la suite anterior, que llamaba directamente a la API del backend (`reservas-backend/src/test/java/.../e2e`), se retiró. Qué prueba cada escenario y qué falta para cubrir todos los roles: [`docs/pruebas-e2e-web.pdf`](../docs/pruebas-e2e-web.pdf).
 
 ## Stack
 
