@@ -7,6 +7,7 @@ public final class BookingPages {
 
     public static final Target BUSINESS_LIST = Target.the("business catalog").located(By.id("app-business-list"));
     public static final Target BUSINESS_CARD = Target.the("business card {0}").locatedBy("#app-business-card-{0}");
+    public static final Target BUSINESS_CARDS = Target.the("business cards").locatedBy("#app-business-list a[id^='app-business-card-']");
     public static final Target BTN_CATALOG_NEXT = Target.the("next catalog page").located(By.id("app-catalog-next"));
 
     public static final Target SERVICE_LIST = Target.the("service list").located(By.id("app-service-list"));

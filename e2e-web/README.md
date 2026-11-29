@@ -41,6 +41,9 @@ El reporte queda en `target/site/serenity/index.html`. Las URL están en `src/te
 | `provider/opening_hours` | El proveedor crea un recurso y su horario de lunes a viernes | Al volver a abrir, el lunes 09:00-18:00 y el sábado cerrado |
 | `access/role_permissions` | Cliente en el área del proveedor, proveedor en el área del cliente, visitante sin sesión | Termina en su propia pantalla o en el login |
 | `reports/occupancy_report` | Ocupación del recurso con una reserva | 1 confirmada y el porcentaje calculado (60 min de 1080 = 5,6 %) |
+| `full_flows/client_full_flow` | **Flujo completo del cliente:** registro, login, reservar desde el catálogo, historial, cancelar y volver a consultar | Confirmada, luego cancelada, y el horario libre otra vez |
+| `full_flows/provider_full_flow` | **Flujo completo del proveedor:** registro del negocio, recurso con horario, servicio con recurso, un cliente reserva por la pantalla, agenda, cancelar con motivo, reportes | Confirmada en la agenda, luego cancelada, y 1 cancelación en el reporte |
+| `full_flows/administrator_full_flow` | **Flujo completo del administrador:** primer ingreso, activar verificación en dos pasos, login con código, resumen, cambiar el rol de un cliente con código | Al menos 1 negocio activo y el rol "Proveedor" en el usuario |
 
 ## Estructura
 
@@ -50,7 +53,7 @@ src/main/java/co/edu/udea/certificacion/reservas/
 ├── interactions/     el detalle (Authenticate, EnterSecretly, SetTheValue, LookForTheBusiness)
 ├── questions/        validaciones (TheText, TheBooking, TheOpeningHours, TheCurrentPage...)
 ├── userinterfaces/   Targets por id (AuthPages, AppShell, BookingPages, ProviderPages)
-├── integrations/     ThroughTheApi: prepara los Given con la API real del backend
+├── integrations/     ThroughTheApi (Given por la API real) y TestDatabase (cuenta administradora de prueba)
 ├── models/           User, BookableService
 ├── exceptions/       fallas con nombre (BookingNotRegisteredError, SlotStillOfferedError...)
 └── utils/            TestDataFactory, AppConfig, Wait, Memory, ScenarioContext
@@ -68,7 +71,8 @@ src/test/resources/features/        Gherkin en inglés, sin tildes
 - **Contraseñas.** Se generan al vuelo, se escriben con `EnterSecretly` (`******` en el reporte) y `User.toString()` no las incluye.
 - **Esperas.** Se usa la espera implícita de Selenium y `eventually(...)`; `Wait` es solo la pausa de demostración (0 por defecto).
 
+- **Administrador.** El backend no permite crear administradores por la API ni por la pantalla, así que `TestDatabase` crea uno nuevo en la base de pruebas en cada ejecución (base de `docker-compose`, clave en la variable `DB_PASSWORD`, la de desarrollo por defecto). `Totp` calcula el código de 6 dígitos como una app autenticadora y espera una ventana nueva antes de repetir un código; por eso ese flujo tarda cerca de un minuto.
+
 ## Lo que no se automatizó
 
-- **Flujos del administrador.** Necesitan una cuenta administradora con MFA (TOTP). El backend no permite crearla por la API: solo se crea con `BOOTSTRAP_ADMIN_*` al arrancar o directamente en la base, y además hay que calcular el código de 6 dígitos en cada login.
-- **Completar una reserva.** El backend solo deja completar reservas que ya ocurrieron, y por la interfaz no se pueden crear reservas en el pasado.
+- **Completar una reserva.** El backend solo deja completar reservas que ya ocurrieron, y por la interfaz no se pueden crear reservas en el pasado. El detalle de todo lo que falta, por rol, está en [`docs/pruebas-e2e-web.pdf`](../docs/pruebas-e2e-web.pdf).

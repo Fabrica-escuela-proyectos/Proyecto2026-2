@@ -5,6 +5,7 @@ import co.edu.udea.certificacion.reservas.models.BookableService;
 import co.edu.udea.certificacion.reservas.models.User;
 import co.edu.udea.certificacion.reservas.utils.AppConfig;
 import co.edu.udea.certificacion.reservas.utils.Memory;
+import co.edu.udea.certificacion.reservas.utils.ScenarioContext;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import net.serenitybdd.screenplay.Actor;
@@ -47,7 +48,11 @@ public final class ThroughTheApi {
                                 "cellphone", user.getCellphone(), "password", user.getPassword()))));
             }
             expect(actor, 201, "registrar la cuenta");
+            // el registro de cliente devuelve "id" y el de proveedor "userId"
+            String id = last(actor).jsonPath().getString(user.isProvider() ? "userId" : "id");
             actor.remember(Memory.USER, user);
+            actor.remember(Memory.USER_ID, id);
+            ScenarioContext.remember("userId:" + actor.getName(), id);
             actor.attemptsTo(Post.to("/api/v1/auth/login").with(request -> request.contentType(ContentType.JSON)
                     .body(Map.of("email", user.getEmail(), "password", user.getPassword()))));
             expect(actor, 200, "iniciar sesion");

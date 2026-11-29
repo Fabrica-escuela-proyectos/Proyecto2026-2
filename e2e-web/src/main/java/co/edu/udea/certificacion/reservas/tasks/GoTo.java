@@ -39,4 +39,16 @@ public class GoTo implements Task {
     public static GoTo theReports() {
         return Tasks.instrumented(GoTo.class, "reports");
     }
+
+    public static GoTo theServices() {
+        return Tasks.instrumented(GoTo.class, "services");
+    }
+
+    public static GoTo theAgenda() {
+        return Tasks.instrumented(GoTo.class, "agenda");
+    }
+
+    public static GoTo theUsers() {
+        return Tasks.instrumented(GoTo.class, "users");
+    }
 }
