@@ -3,7 +3,7 @@
 Instrucciones para cualquier sesión de Claude Code en este repo. Responde y documenta **en español**. Contexto largo y estado actual: `docs/sprint-2/handoff-contexto.md` (léelo después de este archivo). Si este archivo y el repo se contradicen, gana el repo: verifica y corrige.
 
 ## Qué es
-Backend Spring Boot **4.1.1 / Java 17** (monolito modular), PostgreSQL 16, Flyway, JWT + tabla de sesiones, Docker. Código en `reservas-backend/`, documentación en `docs/`. Repo **público** en GitHub (`Fabrica-escuela-proyectos/Proyecto2026-2`); backlog en Azure DevOps (proceso **Agile**: User Story / Task / Bug). Demo desplegada en Render: `https://proyecto2026-2-5zoo.onrender.com` (`/actuator/health`; se duerme a los 15 min, tarda ≈ 2 min en despertar); **la base está en Neon desde el 2026-10-25** (`docs/guia-recuperar-despliegue.md`).
+Backend Spring Boot **4.1.1 / Java 17** (monolito modular), PostgreSQL 16, Flyway, JWT + tabla de sesiones, Docker. Código en `reservas-backend/`, **frontend React 19 + Vite + TypeScript en `frontend/`** (ids `app-*` para pruebas, convención en `frontend/README.md`), **E2E web en `e2e-web/`** (Gradle, Serenity 4.1.10, Cucumber, Selenium, Screenplay), las únicas E2E del proyecto en la rama `feature/frontend-web`: la suite que llamaba directo a la API se retiró por decisión del usuario (2026-11-29). Qué prueba cada escenario y qué falta: `docs/pruebas-e2e-web.md` / `.pdf`, documentación en `docs/`. Repo **público** en GitHub (`Fabrica-escuela-proyectos/Proyecto2026-2`); backlog en Azure DevOps (proceso **Agile**: User Story / Task / Bug). Demo desplegada en Render: `https://proyecto2026-2-5zoo.onrender.com` (`/actuator/health`; se duerme a los 15 min, tarda ≈ 2 min en despertar); **la base está en Neon desde el 2026-10-25** (`docs/guia-recuperar-despliegue.md`).
 Equipo de Arquitectura de Software: **Simon Betancur** (el usuario), **Juan Esteban González**, **Santiago Rendón**; BD: Andraus + ellos; Calidad: 7 personas (reportan bugs como GitHub Issues, definen Sonar/Quality Gate, asignan los `CP-*`).
 
 ## Reglas de trabajo (obligatorias)
@@ -22,10 +22,14 @@ cd reservas-backend
 ./mvnw -B clean test jacoco:report   # TODO: 833 pruebas (483 unitarias + 350 de integración); necesita Docker encendido; ≈ 1 min; cobertura en target/site/jacoco/jacoco.csv
 ./mvnw -B test -Dtest='!*IntegrationTest,!ReservasBackendApplicationTests'   # solo unitarias (483), sin Docker
 ./mvnw spring-boot:run               # perfil dev; Postgres: docker compose up -d (usuario/BD reservas_app/reservas; clave de dev en application-dev.yml)
+cd ../frontend && npm ci && npm run dev                  # web en :5173; Vite reenvía /api a :8080 (sin CORS)
+cd ../e2e-web && ./gradlew clean test aggregate -Dheadless.mode=true -Ddemo.delay.ms=0   # E2E web (18 escenarios); backend con RATE_LIMIT_REGISTRATION_MAX_ATTEMPTS=100000
 ```
 Primer admin: variables `BOOTSTRAP_ADMIN_EMAIL/PASSWORD/CELLPHONE` (solo actúa si no existe un admin; quitar la contraseña después). **Desde ADR-004 ese admin debe enrolar su MFA** (`/auth/mfa/setup` + `/activate`) para poder usar cualquier otra ruta. Docker Desktop: si está apagado, `Start-Process "C:\Users\Simon\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe"` en PowerShell (≈ 1 min, verificar con `docker ps`). El servicio de Windows `postgresql-x64-17` debe estar detenido (Manual) para liberar el 5432 — detenerlo lo bloquea el clasificador de permisos, pídeselo al usuario.
 
 ## Trampas conocidas
+- **Mac con el proyecto en el Escritorio (iCloud):** iCloud duplica archivos de `target/` como `X 2.class` o `V10__… 2.sql`. Eso rompe surefire ("wrong name") y Flyway ("Found more than one migration with version 1"), y hace fallar todas las pruebas en error. Arreglo: `find reservas-backend/target -name "* 2*" -type f -delete`; de fondo, sacar el proyecto de iCloud. El panel del navegador de la app no puede arrancar procesos en el Escritorio ("Operation not permitted"): levantar backend y frontend desde la terminal.
+- **Frontend y pruebas web:** el backend limita a 5 registros por IP; para `e2e-web` arrancarlo con `RATE_LIMIT_REGISTRATION_MAX_ATTEMPTS=100000`. Los `input type=date/time` se llenan con `SetTheValue` (setter nativo + evento `input`), no con `sendKeys`.
 - Spring Boot 4 movió autoconfiguraciones: Flyway necesita `spring-boot-flyway` y las migraciones van en `src/main/resources/db/migration/`; `@AutoConfigureMockMvc` está en `spring-boot-webmvc-test`.
 - `Set.of(...)` (inmutable) sobre una entidad gestionada rompe `merge()`: usar `new HashSet<>(...)`.
 - Hibernate valida el esquema (`ddl-auto: validate`); un cambio de entidad sin migración falla al arrancar.

@@ -1,0 +1,3 @@
+﻿ID,Work Item Type,Title 1,Title 2,Description,Assigned To,State,Tags,Activity,Original Estimate,Remaining Work,Completed Work,Priority,Story Points
+120,User Story,"TECH-03 · Arquitectura, API y seguridad del Sprint 2",,,,New,,,,,,,
+,Task,,[CHG-001] Frontend web (React + Vite + TypeScript) integrado con la API,"Aplicación web por rol sobre los endpoints existentes: registro y login (MFA del administrador), catálogo, disponibilidad y reservas del cliente; servicios, recursos, horarios, cierres, agenda y reportes del proveedor; resumen y roles del administrador. Ids app-* para las pruebas web (e2e-web).",,Closed,,Development,24,0,24,3,

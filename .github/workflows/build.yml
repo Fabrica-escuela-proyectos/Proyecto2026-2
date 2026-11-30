@@ -34,21 +34,32 @@ jobs:
 
       # Corre las pruebas unitarias y las de integración (Testcontainers usa el
       # Docker que ya trae ubuntu-latest) y genera el reporte de JaCoCo.
-      # Excluye el runner E2E (-Dtest='!...'): esas pruebas corren en el job "e2e", aparte, para que una
-      # prueba E2E rota no ponga en rojo "tests" ni bloquee Sonar, build y deploy.
       - name: Run Tests
-        run: mvn -B verify -Dtest='!RunCucumberTest'
+        run: mvn -B verify
 
-  # E2E's job: pruebas de punta a punta de la API (Cucumber + Serenity Screenplay). Arrancan la aplicación completa
-  # con PostgreSQL en Testcontainers (Docker ya viene en ubuntu-latest) y se ejecutan por HTTP real.
-  # Corre en paralelo con "tests": son independientes y cada uno tiene su propio Docker.
-  # NO está en el "needs" de ningún job: si falla se ve en rojo (check "E2E tests"), pero Sonar, build y deploy
+  # E2E's job: pruebas web de punta a punta (e2e-web: Gradle, Serenity 4.1.10, Cucumber, Selenium y Chrome headless).
+  # Levanta PostgreSQL como servicio, el backend en perfil dev, el frontend compilado y prueba por la interfaz.
+  # NO está en el "needs" de ningún job: si falla se ve en rojo (check "E2E web tests"), pero Sonar, build y deploy
   # siguen su curso. Para que además bloquee el despliegue: en el job "build" usar needs: [sonar, e2e].
   e2e:
-    name: E2E tests
+    name: E2E web tests
     runs-on: ubuntu-latest
-    # Tope duro: un contenedor que no arranca no debe dejar la ejecución colgada.
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      # mismas credenciales de desarrollo que reservas-backend/docker-compose.yml (no son secretos de ningún entorno)
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: reservas
+          POSTGRES_USER: reservas_app
+          POSTGRES_PASSWORD: reservas_app_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reservas_app -d reservas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -60,16 +71,36 @@ jobs:
           java-version: '17'
           cache: maven
 
-      # Solo el runner E2E (-Dtest). "test" y no "verify": el reporte de Serenity se genera en el paso siguiente
-      # para que exista también cuando una prueba falla (con "verify" Maven se detiene antes de generarlo).
-      - name: Run E2E tests
-        run: mvn -B test -Dtest=RunCucumberTest -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      # Un problema al armar el reporte no debe ocultar el resultado real de las pruebas.
-      - name: Generate Serenity report
-        if: always()
-        continue-on-error: true
-        run: mvn -B serenity:aggregate
+      # el registro admite 5 intentos por IP; las pruebas crean muchas cuentas desde la misma máquina
+      - name: Start backend
+        run: |
+          mvn -B -q package -DskipTests
+          SPRING_PROFILES_ACTIVE=dev RATE_LIMIT_REGISTRATION_MAX_ATTEMPTS=100000 \
+            nohup java -jar target/reservas-backend-0.0.1-SNAPSHOT.jar > backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/actuator/health && exit 0; sleep 2; done
+          cat backend.log; exit 1
+
+      # vite preview sirve el build y reusa el proxy /api -> localhost:8080 de vite.config.ts
+      - name: Start frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          nohup npx vite preview --port 5173 --strictPort > frontend.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:5173/login > /dev/null && exit 0; sleep 1; done
+          cat frontend.log; exit 1
+
+      # aggregate genera el reporte aunque una prueba falle (continueOnFailure en build.gradle)
+      - name: Run E2E web tests
+        working-directory: e2e-web
+        run: ./gradlew clean test aggregate -Dheadless.mode=true -Ddemo.delay.ms=0
 
       - name: Upload Serenity report
         if: always()
@@ -77,9 +108,20 @@ jobs:
         with:
           name: serenity-report
           # upload-artifact no usa working-directory: la ruta es desde la raíz del repo
-          path: reservas-backend/target/site/serenity
+          path: e2e-web/target/site/serenity
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload app logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-app-logs
+          path: |
+            reservas-backend/backend.log
+            frontend/frontend.log
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Sonar's job
   sonar:
@@ -112,7 +154,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
           mvn -B verify
-          -Dtest='!RunCucumberTest'
           org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
 
   # Build's job

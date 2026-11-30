@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+    id 'net.serenity-bdd.serenity-gradle-plugin' version '4.1.10'
+}
+
+group = 'co.edu.udea.certificacion.reservas'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    serenityVersion = '4.1.10'
+}
+
+java {
+    // se compila para Java 17 aunque la maquina tenga un JDK mas nuevo
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+dependencies {
+    implementation "net.serenity-bdd:serenity-core:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-screenplay:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-screenplay-webdriver:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-screenplay-rest:${serenityVersion}"
+    implementation "net.serenity-bdd:serenity-ensure:${serenityVersion}"
+    implementation 'org.hamcrest:hamcrest:2.2'
+    implementation 'org.slf4j:slf4j-simple:2.0.13'
+    // solo para crear la cuenta administradora de prueba: no existe forma de crearla por la API ni por la web
+    implementation 'org.postgresql:postgresql:42.7.4'
+    implementation 'org.mindrot:jbcrypt:0.4'
+
+    testImplementation "net.serenity-bdd:serenity-cucumber:${serenityVersion}"
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.named('test') {
+    useJUnit()
+    // los -D de la linea de comandos (headless, url, pausa) tienen que llegar a la JVM de las pruebas
+    systemProperties System.getProperties().findAll { k, v ->
+        k.toString().startsWith('serenity.') || k.toString().startsWith('webdriver.') ||
+        k.toString().startsWith('headless.') || k.toString().startsWith('cucumber.') ||
+        k.toString().startsWith('demo.') || k.toString().startsWith('app.') ||
+        k.toString().startsWith('environment')
+    }
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
+
+test.finalizedBy(aggregate)
+
+gradle.startParameter.continueOnFailure = true
